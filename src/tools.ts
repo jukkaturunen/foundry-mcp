@@ -1,7 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { FoundryConnection } from "./bridge.js";
-import { readLocalImage } from "./images.js";
+import { singleConnection, type Connections } from "./hub.js";
+import { extname } from "node:path";
+import { readLocalImage, safeFileName } from "./images.js";
+import type { UploadStore } from "./uploads.js";
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
@@ -13,17 +16,90 @@ function fail(err: unknown): ToolResult {
   return { content: [{ type: "text", text: err instanceof Error ? err.message : String(err) }], isError: true };
 }
 
-/** Run a bridge request and wrap the result (or error) as an MCP tool result. */
-async function call(bridge: FoundryConnection, method: string, params: unknown = {}): Promise<ToolResult> {
-  try {
-    return ok(await bridge.request(method, params));
-  } catch (err) {
-    return fail(err);
-  }
+export interface ToolOptions {
+  /** Remote mode: images arrive over HTTP into this store instead of being read from a local path. */
+  uploads?: UploadStore;
 }
 
-export function registerTools(server: McpServer, bridge: FoundryConnection & { role?: string }): void {
-  server.registerTool(
+type Conn = FoundryConnection & { role?: string };
+
+/**
+ * Register the Foundry tools. In local mode there is one Foundry connection. In
+ * remote mode several worlds may be connected, and every tool takes a `target`
+ * naming the one to use ("instance/world", or just one of them when that is unambiguous).
+ */
+export function registerTools(server: McpServer, connections: Connections | Conn, opts: ToolOptions = {}): void {
+  const conns: Connections = "pick" in connections ? connections : singleConnection(connections);
+  const single: Conn | undefined = "pick" in connections ? undefined : connections;
+
+  const target = z
+    .string()
+    .optional()
+    .describe(
+      'Which Foundry world to use, as "instance/world" (e.g. "test/motw"), or just the instance or world when that is unambiguous. Needed when several are connected; see foundry_status.',
+    );
+
+  /** Register a tool. In remote mode it gets a target parameter, and its handler gets the chosen connection. */
+  function tool<S extends z.ZodRawShape>(
+    name: string,
+    def: { title: string; description: string; inputSchema: S; annotations?: Record<string, boolean> },
+    handler: (args: z.infer<z.ZodObject<S>>, bridge: FoundryConnection) => Promise<ToolResult>,
+  ): void {
+    const inputSchema = conns.multi ? { ...def.inputSchema, target } : def.inputSchema;
+    server.registerTool(name, { ...def, inputSchema } as any, (async (args: any) => {
+      const { target: t, ...rest } = args ?? {};
+      let bridge: FoundryConnection;
+      try {
+        bridge = conns.pick(t);
+      } catch (err) {
+        return fail(err);
+      }
+      return handler(rest, bridge);
+    }) as any);
+  }
+
+  /** A tool that sends its arguments to one Foundry method. */
+  const call =
+    (method: string) =>
+    async (args: unknown, bridge: FoundryConnection): Promise<ToolResult> => {
+      try {
+        return ok(await bridge.request(method, args ?? {}));
+      } catch (err) {
+        return fail(err);
+      }
+    };
+
+  if (conns.multi) {
+    server.registerTool(
+      "foundry_status",
+      {
+        title: "Foundry connection status",
+        description:
+          'List the connected Foundry worlds. Each has a target ("instance/world") that the other tools take to choose which world they act on. Always check you have the right one: a test copy of a world can look just like the real one.',
+        inputSchema: {},
+        annotations: { readOnlyHint: true },
+      },
+      async () => {
+        const worlds = conns.list().map(({ target: t, info }) => ({
+          target: t,
+          instance: info.instance,
+          world: info.world,
+          worldTitle: info.worldTitle,
+          system: info.system,
+          foundryVersion: info.foundryVersion,
+          user: info.user,
+          moduleVersion: info.moduleVersion,
+        }));
+        return ok(
+          worlds.length
+            ? { connected: true, worlds }
+            : { connected: false, worlds, hint: "Open a Foundry world in a browser as a GM with the JT Foundry MCP Bridge module enabled and pointed at this server." },
+        );
+      },
+    );
+  } else {
+    const bridge = single!;
+    server.registerTool(
     "foundry_status",
     {
       title: "Foundry connection status",
@@ -42,8 +118,9 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       }
     },
   );
+  }
 
-  server.registerTool(
+  tool(
     "list_scenes",
     {
       title: "List scenes",
@@ -51,10 +128,10 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
-    () => call(bridge, "scenes.list"),
+    call("scenes.list"),
   );
 
-  server.registerTool(
+  tool(
     "list_journals",
     {
       title: "List journal entries",
@@ -62,7 +139,7 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
-    () => call(bridge, "journals.list"),
+    call("journals.list"),
   );
 
   // ---- Scenes ----
@@ -84,7 +161,7 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       .describe("Path of an image already on the Foundry server, e.g. worlds/myworld/maps/crypt.webp. Set on the scene's initial level."),
   };
 
-  server.registerTool(
+  tool(
     "get_scene",
     {
       title: "Get scene",
@@ -92,30 +169,30 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       inputSchema: { id },
       annotations: { readOnlyHint: true },
     },
-    (args) => call(bridge, "scenes.get", args),
+    call("scenes.get"),
   );
 
-  server.registerTool(
+  tool(
     "create_scene",
     {
       title: "Create scene",
       description: "Create a new scene. Optionally set its folder, size, grid and background image.",
       inputSchema: { name: z.string().min(1), folder, ...sceneFields },
     },
-    (args) => call(bridge, "scenes.create", args),
+    call("scenes.create"),
   );
 
-  server.registerTool(
+  tool(
     "update_scene",
     {
       title: "Update scene",
       description: "Change a scene's name, folder, size, grid, navigation or background image. Only the given fields change.",
       inputSchema: { id, name: z.string().min(1).optional(), folder, ...sceneFields },
     },
-    (args) => call(bridge, "scenes.update", args),
+    call("scenes.update"),
   );
 
-  server.registerTool(
+  tool(
     "delete_scene",
     {
       title: "Delete scene",
@@ -123,7 +200,7 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       inputSchema: { id },
       annotations: { destructiveHint: true },
     },
-    (args) => call(bridge, "scenes.delete", args),
+    call("scenes.delete"),
   );
 
   // ---- Journal entries ----
@@ -135,7 +212,7 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
     caption: z.string().optional().describe("Caption of an image page"),
   };
 
-  server.registerTool(
+  tool(
     "get_journal",
     {
       title: "Get journal entry",
@@ -143,10 +220,10 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       inputSchema: { id },
       annotations: { readOnlyHint: true },
     },
-    (args) => call(bridge, "journals.get", args),
+    call("journals.get"),
   );
 
-  server.registerTool(
+  tool(
     "create_journal",
     {
       title: "Create journal entry",
@@ -157,20 +234,20 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
         pages: z.array(z.object({ name: z.string().optional(), ...pageFields })).optional(),
       },
     },
-    (args) => call(bridge, "journals.create", args),
+    call("journals.create"),
   );
 
-  server.registerTool(
+  tool(
     "update_journal",
     {
       title: "Update journal entry",
       description: "Rename a journal entry or move it to another folder. Use the page tools to change its content.",
       inputSchema: { id, name: z.string().min(1).optional(), folder },
     },
-    (args) => call(bridge, "journals.update", args),
+    call("journals.update"),
   );
 
-  server.registerTool(
+  tool(
     "delete_journal",
     {
       title: "Delete journal entry",
@@ -178,30 +255,30 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       inputSchema: { id },
       annotations: { destructiveHint: true },
     },
-    (args) => call(bridge, "journals.delete", args),
+    call("journals.delete"),
   );
 
-  server.registerTool(
+  tool(
     "create_journal_page",
     {
       title: "Add journal page",
       description: "Add a text or image page to a journal entry.",
       inputSchema: { journalId: id, name: z.string().optional(), ...pageFields },
     },
-    (args) => call(bridge, "pages.create", args),
+    call("pages.create"),
   );
 
-  server.registerTool(
+  tool(
     "update_journal_page",
     {
       title: "Update journal page",
       description: "Change a journal page's name, HTML text, image path or caption. Only the given fields change.",
       inputSchema: { journalId: id, pageId: id, name: z.string().optional(), ...pageFields },
     },
-    (args) => call(bridge, "pages.update", args),
+    call("pages.update"),
   );
 
-  server.registerTool(
+  tool(
     "delete_journal_page",
     {
       title: "Delete journal page",
@@ -209,27 +286,51 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       inputSchema: { journalId: id, pageId: id },
       annotations: { destructiveHint: true },
     },
-    (args) => call(bridge, "pages.delete", args),
+    call("pages.delete"),
   );
 
   // ---- Images ----
 
+  const uploads = opts.uploads;
   const localPath = z.string().min(1).describe("Path of the image on this computer, e.g. ~/Pictures/map.webp");
+  const uploadId = z
+    .string()
+    .min(1)
+    .describe("Id from prepare_upload, after the image file has been sent to its uploadUrl");
+  // Local mode reads the file from disk; remote mode can't see the client's disk, so the file comes in over HTTP first.
+  // (Typed as the local shape; handlers read whichever field is there through UploadArgs.)
+  const source = (uploads ? { uploadId } : { localPath }) as { localPath: typeof localPath };
+  const from = uploads ? "an image sent with prepare_upload" : "an image from this computer";
   const targetDir = z
     .string()
     .regex(/^[A-Za-z0-9 _./-]+$/)
     .refine((d) => !d.split("/").includes(".."), "must not contain ..")
     .optional()
     .describe('Folder in Foundry\'s data storage. Default: "worlds/<world>/mcp-uploads/<scenes|journal|images>"');
-  const fileName = z.string().min(1).optional().describe("File name to use in Foundry. Default: the local file name");
+  const fileName = z.string().min(1).optional().describe("File name to use in Foundry. Default: the original file name");
   const overwrite = z.boolean().optional().describe("Replace a file with the same name instead of adding -1, -2, ...");
 
-  /** Upload a local image and return its Foundry path plus pixel size. */
-  async function upload(args: { localPath: string; targetDir?: string; fileName?: string; overwrite?: boolean }, kind: string) {
+  type UploadArgs = { localPath?: string; uploadId?: string; targetDir?: string; fileName?: string; overwrite?: boolean };
+
+  /** Put the image into Foundry and return its Foundry path plus pixel size. */
+  async function upload(bridge: FoundryConnection, args: UploadArgs, kind: string) {
     const world = bridge.clientInfo?.world;
     if (!world && !args.targetDir) throw new Error("Foundry is not connected.");
-    const img = await readLocalImage(args.localPath, args.fileName);
     const dir = (args.targetDir ?? `worlds/${world}/mcp-uploads/${kind}`).replace(/^\/+|\/+$/g, "");
+
+    if (uploads) {
+      const img = uploads.get(args.uploadId!);
+      const name = args.fileName ? safeFileName(args.fileName) : img.fileName;
+      const { path } = await bridge.request<{ path: string }>(
+        "files.uploadFromUrl",
+        { url: img.downloadUrl, dir, fileName: extname(name) ? name : name + extname(img.fileName), mime: img.mime, overwrite: !!args.overwrite },
+        120_000,
+      );
+      await uploads.discard(args.uploadId!);
+      return { path, width: img.width, height: img.height, bytes: img.bytes };
+    }
+
+    const img = await readLocalImage(args.localPath!, args.fileName);
     const { path } = await bridge.request<{ path: string }>(
       "files.upload",
       { dir, fileName: img.fileName, mime: img.mime, data: img.data, overwrite: !!args.overwrite },
@@ -246,25 +347,40 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
     }
   }
 
-  server.registerTool(
+  if (uploads) {
+    server.registerTool(
+      "prepare_upload",
+      {
+        title: "Prepare image upload",
+        description:
+          "First step for putting an image file into Foundry. Returns an uploadId and a one-time uploadUrl. Send the file there with an HTTP PUT, for example: curl -sS -T <file> '<uploadUrl>'. Then pass the uploadId to upload_image, create_scene_from_image, set_scene_background_from_file or add_journal_image_from_file. The URL expires in 30 minutes.",
+        inputSchema: { fileName: z.string().min(1).describe("Name of the image file, e.g. crypt-map.webp; its extension sets the type") },
+      },
+      async (args: { fileName: string }) =>
+        run(async () => {
+          const r = uploads.prepare(args.fileName);
+          return { ...r, howTo: `curl -sS -T '<path to ${args.fileName}>' '${r.uploadUrl}'` };
+        }),
+    );
+  }
+
+  tool(
     "upload_image",
     {
       title: "Upload image",
-      description:
-        "Upload an image from this computer into Foundry's data storage. Returns its Foundry path, which can be used as a scene background or an image page.",
-      inputSchema: { localPath, targetDir, fileName, overwrite },
+      description: `Upload ${from} into Foundry's data storage. Returns its Foundry path, which can be used as a scene background or an image page.`,
+      inputSchema: { ...source, targetDir, fileName, overwrite },
     },
-    (args) => run(() => upload(args, "images")),
+    (args, bridge) => run(() => upload(bridge, args, "images")),
   );
 
-  server.registerTool(
+  tool(
     "create_scene_from_image",
     {
       title: "Create scene from image",
-      description:
-        "Upload an image from this computer and create a new scene with it as the background. The scene gets the image's size.",
+      description: `Upload ${from} and create a new scene with it as the background. The scene gets the image's size.`,
       inputSchema: {
-        localPath,
+        ...source,
         name: z.string().min(1),
         folder,
         gridSize: sceneFields.gridSize,
@@ -274,9 +390,9 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
         overwrite,
       },
     },
-    (args) =>
+    (args, bridge) =>
       run(async () => {
-        const img = await upload(args, "scenes");
+        const img = await upload(bridge, args, "scenes");
         const scene = await bridge.request("scenes.create", {
           name: args.name,
           folder: args.folder,
@@ -289,24 +405,23 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       }),
   );
 
-  server.registerTool(
+  tool(
     "set_scene_background_from_file",
     {
       title: "Set scene background from file",
-      description:
-        "Upload an image from this computer and make it the background of an existing scene. By default the scene is resized to the image.",
+      description: `Upload ${from} and make it the background of an existing scene. By default the scene is resized to the image.`,
       inputSchema: {
         id,
-        localPath,
+        ...source,
         resize: z.boolean().optional().describe("Resize the scene to the image size (default true)"),
         targetDir,
         fileName,
         overwrite,
       },
     },
-    (args) =>
+    (args, bridge) =>
       run(async () => {
-        const img = await upload(args, "scenes");
+        const img = await upload(bridge, args, "scenes");
         const resize = args.resize !== false && img.width && img.height;
         const scene = await bridge.request("scenes.update", {
           id: args.id,
@@ -317,14 +432,14 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       }),
   );
 
-  server.registerTool(
+  tool(
     "add_journal_image_from_file",
     {
       title: "Add image page from file",
-      description: "Upload an image from this computer and add it as an image page to a journal entry.",
+      description: `Upload ${from} and add it as an image page to a journal entry.`,
       inputSchema: {
         journalId: id,
-        localPath,
+        ...source,
         name: z.string().optional().describe("Page name. Default: the file name without extension"),
         caption: z.string().optional(),
         targetDir,
@@ -332,9 +447,9 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
         overwrite,
       },
     },
-    (args) =>
+    (args, bridge) =>
       run(async () => {
-        const img = await upload(args, "journal");
+        const img = await upload(bridge, args, "journal");
         const defaultName = img.path.split("/").pop()!.replace(/\.[^.]+$/, "");
         const page = await bridge.request("pages.create", {
           journalId: args.journalId,
@@ -352,7 +467,7 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
   const folderType = z.enum(["Scene", "JournalEntry"]);
   const folderRef = z.string().min(1).describe('Folder id, name or path like "Maps/Dungeons"');
 
-  server.registerTool(
+  tool(
     "list_folders",
     {
       title: "List folders",
@@ -360,10 +475,10 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       inputSchema: { type: folderType.optional().describe("Only folders of this type") },
       annotations: { readOnlyHint: true },
     },
-    (args) => call(bridge, "folders.list", args),
+    call("folders.list"),
   );
 
-  server.registerTool(
+  tool(
     "get_folder",
     {
       title: "Get folder",
@@ -371,10 +486,10 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       inputSchema: { id: folderRef, type: folderType.optional().describe("Helps when a name matches folders of both types") },
       annotations: { readOnlyHint: true },
     },
-    (args) => call(bridge, "folders.get", args),
+    call("folders.get"),
   );
 
-  server.registerTool(
+  tool(
     "create_folder",
     {
       title: "Create folder",
@@ -386,10 +501,10 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe("Color like #336699"),
       },
     },
-    (args) => call(bridge, "folders.create", args),
+    call("folders.create"),
   );
 
-  server.registerTool(
+  tool(
     "update_folder",
     {
       title: "Update folder",
@@ -401,10 +516,10 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       },
     },
-    (args) => call(bridge, "folders.update", args),
+    call("folders.update"),
   );
 
-  server.registerTool(
+  tool(
     "delete_folder",
     {
       title: "Delete folder",
@@ -413,6 +528,6 @@ export function registerTools(server: McpServer, bridge: FoundryConnection & { r
       inputSchema: { id: folderRef, deleteContents: z.boolean().optional() },
       annotations: { destructiveHint: true },
     },
-    (args) => call(bridge, "folders.delete", args),
+    call("folders.delete"),
   );
 }

@@ -16,11 +16,14 @@ MCP client ──stdio──> foundry-mcp server ──WebSocket──> JT Found
 
 The tools work only while the world is open in a browser as a GM. The connection is protected by a shared token.
 
+**Remote mode.** The server can also run on your Foundry server (`foundry-mcp serve`) behind nginx. Then any MCP client (Claude Code, Cursor, VS Code, …) connects over HTTPS with a Bearer token, the module connects over `wss`, and several Foundry servers and worlds can be connected at once (for example a game server and a test copy), each chosen with a `target` like `test/motw`. See [docs/remote.md](docs/remote.md) for setup on a VPS with systemd and nginx.
+
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| `foundry_status` | Is a world connected, and which one |
+| `foundry_status` | Is a world connected, and which one. In remote mode: every connected world and its `target` |
+| `prepare_upload` | Remote mode only: a one-time URL to send an image file to (with `curl -T`); the image tools then take its `uploadId` instead of `localPath` |
 | `list_scenes`, `get_scene` | Scenes with folder, size, grid, background image and levels |
 | `create_scene`, `update_scene`, `delete_scene` | Create, change or delete a scene. `background` is a path on the Foundry server and is set on the scene's initial level |
 | `list_journals`, `get_journal` | Journal entries with folder and pages (`get_journal` includes page HTML) |

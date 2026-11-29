@@ -5,7 +5,7 @@ import { imageSize } from "image-size";
 
 export const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
 
-const MIME: Record<string, string> = {
+export const MIME: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",

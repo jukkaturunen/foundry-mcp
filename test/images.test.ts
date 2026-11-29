@@ -91,3 +91,27 @@ describe("files.upload handler", () => {
     expect(uniqueName([], "d", "a.png")).toBe("a.png");
   });
 });
+
+describe("files.uploadFromUrl handler", () => {
+  it("fetches the image and uploads it under a free name", async () => {
+    const FP = fakeFilePicker(["worlds", "worlds/w1", "worlds/w1/up"], ["worlds/w1/up/map.png"]);
+    const png = makePng(4, 4);
+    const fetched: string[] = [];
+    const fetch = async (url: string) => {
+      fetched.push(url);
+      return new Response(png, { status: 200, headers: { "Content-Type": "image/png" } });
+    };
+    const h = createHandlers({}, { FilePicker: FP, fetch });
+    const r = await h["files.uploadFromUrl"]({ url: "https://mcp.example/files/x?key=k", dir: "worlds/w1/up", fileName: "map.png", mime: "image/png" });
+    expect(r.path).toBe("worlds/w1/up/map-1.png");
+    expect(fetched).toEqual(["https://mcp.example/files/x?key=k"]);
+    expect(FP.uploads[0]).toMatchObject({ type: "image/png", size: png.length });
+  });
+
+  it("fails when the server does not give the file", async () => {
+    const FP = fakeFilePicker(["worlds"]);
+    const h = createHandlers({}, { FilePicker: FP, fetch: async () => new Response("no", { status: 404 }) });
+    await expect(h["files.uploadFromUrl"]({ url: "https://mcp.example/files/x", dir: "worlds", fileName: "a.png", mime: "image/png" })).rejects.toThrow(/HTTP 404/);
+    await expect(h["files.uploadFromUrl"]({ url: "file:///etc/passwd", dir: "worlds", fileName: "a.png" })).rejects.toThrow(/Bad upload URL/);
+  });
+});

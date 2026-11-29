@@ -239,11 +239,25 @@ async function base64ToFile(data, fileName, mime) {
   return new File([bytes], fileName, { type: mime });
 }
 
+/** Upload into the "data" source under a free name (unless overwriting). makeFile gets the final name. */
+async function uploadFile(FilePicker, dir, fileName, overwrite, makeFile) {
+  const target = await ensureDir(FilePicker, dir);
+  let name = fileName;
+  if (!overwrite) {
+    const listing = await FilePicker.browse("data", target);
+    name = uniqueName(listing?.files, target, fileName);
+  }
+  const file = await makeFile(name);
+  const res = await FilePicker.upload("data", target, file, {}, { notify: false });
+  if (!res || res.status === "error" || res === false) throw new Error(res?.message ?? "Upload failed");
+  return { path: res.path ?? `${target}/${name}` };
+}
+
 const SCENE_FIELDS = ["name", "folder", "width", "height", "navigation"];
 
 /**
  * @param game  The Foundry `game` object.
- * @param docs  Classes from Foundry: { Scene, JournalEntry, Folder, FilePicker }.
+ * @param docs  Classes from Foundry: { Scene, JournalEntry, Folder, FilePicker }, and optionally fetch (for tests).
  */
 export function createHandlers(game, docs = {}) {
   return {
@@ -389,17 +403,22 @@ export function createHandlers(game, docs = {}) {
 
     /** Upload a base64-encoded file into the "data" source. Returns its path for use in scenes and journals. */
     async "files.upload"({ dir, fileName, mime, data, overwrite = false }) {
-      const FilePicker = docs.FilePicker;
-      const target = await ensureDir(FilePicker, dir);
-      let name = fileName;
-      if (!overwrite) {
-        const listing = await FilePicker.browse("data", target);
-        name = uniqueName(listing?.files, target, fileName);
-      }
-      const file = await base64ToFile(data, name, mime);
-      const res = await FilePicker.upload("data", target, file, {}, { notify: false });
-      if (!res || res.status === "error" || res === false) throw new Error(res?.message ?? "Upload failed");
-      return { path: res.path ?? `${target}/${name}` };
+      return uploadFile(docs.FilePicker, dir, fileName, overwrite, (name) => base64ToFile(data, name, mime));
+    },
+
+    /**
+     * Remote mode: fetch the image from the foundry-mcp server (a one-time URL) and
+     * upload it into the "data" source, so the bytes never go through the bridge socket.
+     */
+    async "files.uploadFromUrl"({ url, dir, fileName, mime, overwrite = false }) {
+      if (!/^https?:\/\//.test(String(url))) throw new Error("Bad upload URL");
+      const fetchFn = docs.fetch ?? globalThis.fetch;
+      return uploadFile(docs.FilePicker, dir, fileName, overwrite, async (name) => {
+        const res = await fetchFn(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Could not fetch the image from the MCP server (HTTP ${res.status})`);
+        const blob = await res.blob();
+        return new File([blob], name, { type: mime || blob.type });
+      });
     },
   };
 }

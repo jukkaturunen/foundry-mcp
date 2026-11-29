@@ -1,9 +1,22 @@
 {
   "FOUNDRY_MCP": {
     "Settings": {
-      "Enabled": { "Name": "Yhdistä MCP-palvelimeen", "Hint": "Yhdistä tämä selain foundry-mcp-palvelimeen. Vain GM-käyttäjät yhdistävät." },
-      "ServerUrl": { "Name": "MCP-palvelimen osoite", "Hint": "Tällä koneella pyörivän foundry-mcp-palvelimen WebSocket-osoite." },
-      "Token": { "Name": "Tunniste (token)", "Hint": "Sama salaisuus, jonka asetit foundry-mcp-palvelimelle muuttujaan FOUNDRY_MCP_TOKEN." }
+      "Enabled": {
+        "Name": "Yhdistä MCP-palvelimeen",
+        "Hint": "Yhdistä tämä selain foundry-mcp-palvelimeen. Vain GM-käyttäjät yhdistävät."
+      },
+      "ServerUrl": {
+        "Name": "MCP-palvelimen osoite",
+        "Hint": "foundry-mcp-palvelimen WebSocket-osoite. Paikallinen: ws://127.0.0.1:37777. Etä: wss://<MCP-palvelimesi>/bridge."
+      },
+      "Instance": {
+        "Name": "Instanssin nimi",
+        "Hint": "Vain etätilassa: lyhyt nimi tälle Foundry-palvelimelle, esim. game tai test. AI-työkalut valitsevat maailman muodossa instanssi/maailma. Tyhjä: tämän palvelimen osoite."
+      },
+      "Token": {
+        "Name": "Tunniste (token)",
+        "Hint": "Paikallinen: sama salaisuus kuin FOUNDRY_MCP_TOKEN. Etä: sama salaisuus kuin palvelimen FOUNDRY_MCP_BRIDGE_TOKEN."
+      }
     },
     "Connected": "Foundry MCP: yhteys MCP-palvelimeen muodostettu.",
     "NoToken": "Foundry MCP: aseta tunniste moduulin asetuksiin yhdistääksesi.",

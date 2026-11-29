@@ -4,7 +4,7 @@ const MODULE_ID = "jt-foundry-mcp-bridge";
 const MIN_RETRY_MS = 2000;
 const MAX_RETRY_MS = 30000;
 
-/** WebSocket client that connects this GM browser tab to the local foundry-mcp server. */
+/** WebSocket client that connects this GM browser tab to a foundry-mcp server (local, or remote over wss). */
 class BridgeClient {
   ws = null;
   retryMs = MIN_RETRY_MS;
@@ -51,6 +51,8 @@ class BridgeClient {
           foundryVersion: game.version,
           user: game.user.name,
           moduleVersion: game.modules.get(MODULE_ID)?.version,
+          // Remote mode: tells this Foundry server apart from others (e.g. a test copy) using the same MCP server.
+          instance: this.setting("instance").trim() || window.location.host,
         }),
       );
     });
@@ -134,6 +136,15 @@ Hooks.once("init", () => {
     config: true,
     type: String,
     default: "ws://127.0.0.1:37777",
+    onChange: reconnect,
+  });
+  game.settings.register(MODULE_ID, "instance", {
+    name: "FOUNDRY_MCP.Settings.Instance.Name",
+    hint: "FOUNDRY_MCP.Settings.Instance.Hint",
+    scope: "client",
+    config: true,
+    type: String,
+    default: "",
     onChange: reconnect,
   });
   game.settings.register(MODULE_ID, "token", {

@@ -1,9 +1,22 @@
 {
   "FOUNDRY_MCP": {
     "Settings": {
-      "Enabled": { "Name": "Connect to MCP server", "Hint": "Connect this browser to the foundry-mcp server. Only GM users connect." },
-      "ServerUrl": { "Name": "MCP server address", "Hint": "WebSocket address of the foundry-mcp server running on this computer." },
-      "Token": { "Name": "Token", "Hint": "The same secret you set as FOUNDRY_MCP_TOKEN for the foundry-mcp server." }
+      "Enabled": {
+        "Name": "Connect to MCP server",
+        "Hint": "Connect this browser to the foundry-mcp server. Only GM users connect."
+      },
+      "ServerUrl": {
+        "Name": "MCP server address",
+        "Hint": "WebSocket address of the foundry-mcp server. Local: ws://127.0.0.1:37777. Remote: wss://<your MCP host>/bridge."
+      },
+      "Instance": {
+        "Name": "Instance name",
+        "Hint": "Remote mode only: a short name for this Foundry server, e.g. game or test. AI tools pick a world as instance/world. Empty: this server's address."
+      },
+      "Token": {
+        "Name": "Token",
+        "Hint": "Local: the same secret as FOUNDRY_MCP_TOKEN. Remote: the same secret as FOUNDRY_MCP_BRIDGE_TOKEN on the server."
+      }
     },
     "Connected": "Foundry MCP: connected to the MCP server.",
     "NoToken": "Foundry MCP: set the token in the module settings to connect.",

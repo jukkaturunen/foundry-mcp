@@ -7,7 +7,7 @@ import { RemoteServer } from "./remote.js";
 import { SharedBridge } from "./shared.js";
 import { registerTools } from "./tools.js";
 
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 
 // Empty or invalid values fall back to the default (an extension may pass "" for an unset option).
 function parsePort(value: string | undefined, fallback: number): number {
@@ -62,6 +62,14 @@ async function remote(): Promise<void> {
     die("Set FOUNDRY_MCP_PUBLIC_URL to the address MCP clients and browsers use for this server, e.g. https://mcp.example.com");
   }
 
+  // OAuth sign-in for claude.ai and ChatGPT. On by default; the sign-in page asks for
+  // FOUNDRY_MCP_OAUTH_PASSWORD, or FOUNDRY_MCP_TOKEN when that is not set.
+  const oauthOff = /^(0|off|false|no)$/i.test(process.env.FOUNDRY_MCP_OAUTH ?? "");
+  const password = process.env.FOUNDRY_MCP_OAUTH_PASSWORD || mcpToken;
+  if (!oauthOff && password.length < 12) die("FOUNDRY_MCP_OAUTH_PASSWORD must be at least 12 characters.");
+  if (!oauthOff && password === bridgeToken) die("FOUNDRY_MCP_OAUTH_PASSWORD must differ from FOUNDRY_MCP_BRIDGE_TOKEN.");
+  const oauth = oauthOff ? undefined : { password, signingSecret: process.env.FOUNDRY_MCP_OAUTH_SECRET || mcpToken };
+
   const server = new RemoteServer({
     host: process.env.FOUNDRY_MCP_HOST || "127.0.0.1",
     port: parsePort(process.env.FOUNDRY_MCP_PORT, 37780),
@@ -70,6 +78,7 @@ async function remote(): Promise<void> {
     publicUrl,
     uploadDir: process.env.FOUNDRY_MCP_UPLOAD_DIR || join(tmpdir(), "foundry-mcp-uploads"),
     version: VERSION,
+    oauth,
   });
   await server.start();
 

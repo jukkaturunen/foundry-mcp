@@ -4,7 +4,7 @@ This is **server mode** (also called remote mode). For the simpler setup on your
 
 In local mode the MCP server runs on your own computer and the Foundry module connects to `ws://127.0.0.1`. In **server mode** one foundry-mcp process runs on a server, and:
 
-- any MCP client (Claude Code, Grok Build, VS Code, …) connects to it over **Streamable HTTP** at `https://mcp.example.com/mcp` with a **Bearer token**;
+- any MCP client (Claude Code, Grok Build, VS Code, …) connects to it over **Streamable HTTP** at `https://mcp.example.com/mcp` with a **Bearer token**, or, for apps that only support sign-in (claude.ai, Claude Desktop connectors, ChatGPT), with **OAuth**;
 - the Foundry module in the GM's browser connects to it over **wss** at `wss://mcp.example.com/bridge` with a **separate bridge secret**;
 - several Foundry servers and worlds can be connected at once. Each is known as `instance/world` (e.g. `game/motw`, `test/motw`), and every tool takes a `target`. If more than one is connected and no target is given, the tool refuses instead of guessing.
 
@@ -66,6 +66,9 @@ FOUNDRY_MCP_PUBLIC_URL=https://mcp.example.com
 # Defaults, change if needed:
 # FOUNDRY_MCP_HOST=127.0.0.1
 # FOUNDRY_MCP_PORT=37780
+# OAuth sign-in (for claude.ai and ChatGPT) is on by default, see below:
+# FOUNDRY_MCP_OAUTH_PASSWORD=<a password you can type>
+# FOUNDRY_MCP_OAUTH=off
 ```
 
 | Variable | Meaning |
@@ -75,6 +78,9 @@ FOUNDRY_MCP_PUBLIC_URL=https://mcp.example.com
 | `FOUNDRY_MCP_PUBLIC_URL` | The https address of this server as clients and browsers see it. Used in upload and download links. |
 | `FOUNDRY_MCP_HOST`, `FOUNDRY_MCP_PORT` | Where it listens. Keep `127.0.0.1` so only nginx can reach it. Default port 37780. |
 | `FOUNDRY_MCP_UPLOAD_DIR` | Temporary image folder. systemd sets it below. |
+| `FOUNDRY_MCP_OAUTH` | Set to `off` to turn off [OAuth sign-in](#oauth-sign-in-for-claudeai-and-chatgpt). On by default. |
+| `FOUNDRY_MCP_OAUTH_PASSWORD` | Password for the OAuth sign-in page. At least 12 characters. If not set, the sign-in page asks for `FOUNDRY_MCP_TOKEN`. |
+| `FOUNDRY_MCP_OAUTH_SECRET` | Optional. Signs OAuth tokens; change it to sign out every app. If not set, `FOUNDRY_MCP_TOKEN` is used. |
 
 ## 3. systemd
 
@@ -184,7 +190,7 @@ See [Foundry module](foundry-module.md) for details. Run `foundry_status` to see
 
 ## 6. Connect your AI app
 
-Every client needs the URL `https://mcp.example.com/mcp` and the header `Authorization: Bearer <FOUNDRY_MCP_TOKEN>`. Setup per app, and which apps work today:
+Every client uses the URL `https://mcp.example.com/mcp`. Apps that can send a header use `Authorization: Bearer <FOUNDRY_MCP_TOKEN>`; apps that can't sign in with [OAuth](#oauth-sign-in-for-claudeai-and-chatgpt). Setup per app, and which apps work today:
 
 - [Claude Code](clients/claude-code.md#server-mode)
 - [Claude Desktop and claude.ai](clients/claude-desktop.md#server-mode)
@@ -193,8 +199,34 @@ Every client needs the URL `https://mcp.example.com/mcp` and the header `Authori
 - [Grok Build (formerly Cursor)](clients/grok-build.md#server-mode)
 - [VS Code and others](clients/other.md#server-mode)
 
+## OAuth sign-in for claude.ai and ChatGPT
+
+claude.ai, Claude Desktop's custom connectors and ChatGPT can't send a fixed token: they only connect to servers that use OAuth sign-in (or no authentication at all). From v0.7.0 the server has a small OAuth server of its own, so these apps work too. It is on unless `FOUNDRY_MCP_OAUTH=off`, and the fixed Bearer token keeps working at the same time.
+
+How it goes:
+
+1. You add `https://mcp.example.com/mcp` to the app as a custom connector (or custom MCP server) and choose OAuth. You don't need a client ID or secret: the app registers itself.
+2. The app opens a **Connect to Foundry VTT** page on your server. It shows which app is asking and where you will be sent back.
+3. Type the password and click **Approve**. The password is `FOUNDRY_MCP_OAUTH_PASSWORD`, or `FOUNDRY_MCP_TOKEN` if you didn't set one (paste it from your password manager).
+4. The app gets a token that lasts an hour and renews itself for up to 30 days of not being used.
+
+There is one user: whoever knows the password. Everyone who signs in gets the same access as `FOUNDRY_MCP_TOKEN`.
+
+Nothing is stored on the server. To sign out every app at once, change `FOUNDRY_MCP_OAUTH_SECRET` (or `FOUNDRY_MCP_TOKEN`, if you didn't set a secret) and restart the service. The apps then ask you to sign in again.
+
+Check that it works:
+
+```sh
+curl -s https://mcp.example.com/.well-known/oauth-protected-resource/mcp
+# {"resource":"https://mcp.example.com/mcp","authorization_servers":["https://mcp.example.com"],...}
+```
+
+The `resource` must be exactly the URL you give the app, so `FOUNDRY_MCP_PUBLIC_URL` must match the address you use there. The nginx config above already passes `/.well-known/` and `/oauth/` to the server.
+
 ## Security notes
 
-- `/mcp` needs `FOUNDRY_MCP_TOKEN`; `/bridge` needs `FOUNDRY_MCP_BRIDGE_TOKEN`. Keep them different, so a leaked module setting doesn't give MCP access.
+- `/mcp` needs `FOUNDRY_MCP_TOKEN` or an OAuth token; `/bridge` needs `FOUNDRY_MCP_BRIDGE_TOKEN`. Keep them different, so a leaked module setting doesn't give MCP access.
 - `/uploads/…` and `/files/…` work with one-time keys in their URLs, valid for 30 minutes and for one image.
 - The server listens on `127.0.0.1` only; nginx is the only way in.
+- The OAuth sign-in page allows 10 wrong passwords a minute. Use a long password, or the token itself.
+- OAuth tokens are signed with `FOUNDRY_MCP_OAUTH_SECRET` (or `FOUNDRY_MCP_TOKEN`). Anyone who knows that secret could make tokens, so keep `/etc/foundry-mcp.env` readable by root only.

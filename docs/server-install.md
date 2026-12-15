@@ -1,17 +1,20 @@
-# Server install: run foundry-mcp on your Foundry server
+# Server install: run foundry-mcp on a server
 
 This is **server mode** (also called remote mode). For the simpler setup on your own computer, see [Local install](local-install.md).
 
-In local mode the MCP server runs on your own computer and the Foundry module connects to `ws://127.0.0.1`. In **remote mode** one foundry-mcp process runs on a server (for example the VPS that already runs Foundry), and:
+In local mode the MCP server runs on your own computer and the Foundry module connects to `ws://127.0.0.1`. In **server mode** one foundry-mcp process runs on a server, and:
 
-- any MCP client (Claude Code, Cursor, VS Code, …) connects to it over **Streamable HTTP** at `https://mcp.example.com/mcp` with a **Bearer token**;
+- any MCP client (Claude Code, Grok Build, VS Code, …) connects to it over **Streamable HTTP** at `https://mcp.example.com/mcp` with a **Bearer token**;
 - the Foundry module in the GM's browser connects to it over **wss** at `wss://mcp.example.com/bridge` with a **separate bridge secret**;
 - several Foundry servers and worlds can be connected at once. Each is known as `instance/world` (e.g. `game/motw`, `test/motw`), and every tool takes a `target`. If more than one is connected and no target is given, the tool refuses instead of guessing.
 
 ```
 MCP client ──HTTPS /mcp──> nginx ──> foundry-mcp serve <──wss /bridge── module in GM tab (game server)
-(anywhere)                (VPS)     (VPS, 127.0.0.1:37780) <──wss /bridge── module in GM tab (test server)
+(anywhere)                (server)  (server, 127.0.0.1:37780) <──wss /bridge── module in GM tab (test server)
 ```
+
+The MCP server doesn't have to run on the same machine as Foundry. It only needs an HTTPS address that both your AI app and the GM's browser can reach. The examples below use the Foundry VPS, because it already has nginx and certificates, but any small Linux server works the same way.
+
 
 A GM browser tab still has to be open for each world you want to use, exactly as in local mode.
 
@@ -23,11 +26,11 @@ Check how much memory is really available with `free -m` and look at the **avail
 
 ## Images in server mode
 
-The server can't read files on your computer, so the AI first sends the image to a one-time upload URL with `curl`, and only then calls the image tool. That needs an AI app that can run shell commands (Claude Code, Gemini CLI, Cursor, VS Code). See [Tools: images in server mode](tools.md#images-in-server-mode).
+The server can't read files on your computer, so the AI first sends the image to a one-time upload URL with `curl`, and only then calls the image tool. That needs an AI app that can run shell commands (Claude Code, Gemini CLI, Grok Build, VS Code). See [Tools: images in server mode](tools.md#images-in-server-mode).
 
-## 1. Install on the VPS
+## 1. Install on the server
 
-Foundry runs on Node, so Node is already there. Check it is 20 or newer, and where it is:
+If Foundry runs on the same server, Node is already there. Check it is 20 or newer, and where it is:
 
 ```sh
 node -v
@@ -50,15 +53,15 @@ The server is now `/opt/foundry-mcp/bundle/foundry-mcp.mjs`. To update later, ru
 Make two different secrets, one for MCP clients and one for the Foundry modules:
 
 ```sh
-openssl rand -hex 32   # MCP token
-openssl rand -hex 32   # bridge token
+openssl rand -hex 32   # FOUNDRY_MCP_TOKEN, for MCP clients
+openssl rand -hex 32   # FOUNDRY_MCP_BRIDGE_TOKEN, for the Foundry modules
 ```
 
 `/etc/foundry-mcp.env` (then `sudo chmod 600 /etc/foundry-mcp.env`):
 
 ```sh
-FOUNDRY_MCP_TOKEN=<MCP token>
-FOUNDRY_MCP_BRIDGE_TOKEN=<bridge token>
+FOUNDRY_MCP_TOKEN=<FOUNDRY_MCP_TOKEN>
+FOUNDRY_MCP_BRIDGE_TOKEN=<FOUNDRY_MCP_BRIDGE_TOKEN>
 FOUNDRY_MCP_PUBLIC_URL=https://mcp.example.com
 # Defaults, change if needed:
 # FOUNDRY_MCP_HOST=127.0.0.1
@@ -68,7 +71,7 @@ FOUNDRY_MCP_PUBLIC_URL=https://mcp.example.com
 | Variable | Meaning |
 |---|---|
 | `FOUNDRY_MCP_TOKEN` | Bearer token MCP clients send. At least 16 characters. |
-| `FOUNDRY_MCP_BRIDGE_TOKEN` | Secret the Foundry modules send. Must differ from the MCP token. |
+| `FOUNDRY_MCP_BRIDGE_TOKEN` | Secret the Foundry modules send. Must differ from `FOUNDRY_MCP_TOKEN`. |
 | `FOUNDRY_MCP_PUBLIC_URL` | The https address of this server as clients and browsers see it. Used in upload and download links. |
 | `FOUNDRY_MCP_HOST`, `FOUNDRY_MCP_PORT` | Where it listens. Keep `127.0.0.1` so only nginx can reach it. Default port 37780. |
 | `FOUNDRY_MCP_UPLOAD_DIR` | Temporary image folder. systemd sets it below. |
@@ -113,7 +116,7 @@ curl -s http://127.0.0.1:37780/healthz   # {"ok":true}
 
 ## 4. nginx
 
-Add a DNS record for the subdomain (A record `mcp.example.com` → the VPS address), then a server block, e.g. `/etc/nginx/sites-available/foundry-mcp` (link it into `sites-enabled`):
+Add a DNS record for the subdomain (A record `mcp.example.com` → the server's address), then a server block, e.g. `/etc/nginx/sites-available/foundry-mcp` (link it into `sites-enabled`):
 
 ```nginx
 # Put the map once in the http context (skip it if your Foundry config already has one).
@@ -175,22 +178,23 @@ In **each** Foundry server, install the module and open the world as a GM, then 
 |---|---|
 | MCP server address | `wss://mcp.example.com/bridge` |
 | Instance name | A short name for this Foundry server, e.g. `game` or `test`. Name only, without `/` or the world name |
-| Token | The **bridge** token (`FOUNDRY_MCP_BRIDGE_TOKEN`) |
+| Token | The value of `FOUNDRY_MCP_BRIDGE_TOKEN` from `/etc/foundry-mcp.env` |
 
 See [Foundry module](foundry-module.md) for details. Run `foundry_status` to see what is connected and the target of each world.
 
 ## 6. Connect your AI app
 
-Every client needs the URL `https://mcp.example.com/mcp` and the header `Authorization: Bearer <MCP token>`. Setup per app, and which apps work today:
+Every client needs the URL `https://mcp.example.com/mcp` and the header `Authorization: Bearer <FOUNDRY_MCP_TOKEN>`. Setup per app, and which apps work today:
 
 - [Claude Code](clients/claude-code.md#server-mode)
 - [Claude Desktop and claude.ai](clients/claude-desktop.md#server-mode)
 - [ChatGPT](clients/chatgpt.md)
 - [Gemini](clients/gemini.md#server-mode)
-- [Cursor, VS Code and others](clients/other.md#server-mode)
+- [Grok Build (formerly Cursor)](clients/grok-build.md#server-mode)
+- [VS Code and others](clients/other.md#server-mode)
 
 ## Security notes
 
-- `/mcp` needs the MCP token; `/bridge` needs the bridge token. Keep them different, so a leaked module setting doesn't give MCP access.
+- `/mcp` needs `FOUNDRY_MCP_TOKEN`; `/bridge` needs `FOUNDRY_MCP_BRIDGE_TOKEN`. Keep them different, so a leaked module setting doesn't give MCP access.
 - `/uploads/…` and `/files/…` work with one-time keys in their URLs, valid for 30 minutes and for one image.
 - The server listens on `127.0.0.1` only; nginx is the only way in.

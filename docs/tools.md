@@ -33,7 +33,7 @@ The server can't read files on your computer, so images take two steps:
 
 The GM's browser then fetches the image from the server and uploads it into Foundry, so no large base64 goes through the MCP or WebSocket messages. Unused uploads expire after 30 minutes.
 
-This needs an AI app that can run shell commands: Claude Code, Gemini CLI, Cursor and VS Code agents can. Claude Desktop, claude.ai and ChatGPT can't, so in server mode they can only use images that are already on the Foundry server (by path).
+This needs an AI app that can run shell commands: Claude Code, Gemini CLI, Grok Build and VS Code agents can. Claude Desktop, claude.ai and ChatGPT can't, so in server mode they can only use images that are already on the Foundry server (by path).
 
 ## Targets (server mode)
 

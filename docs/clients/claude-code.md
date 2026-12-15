@@ -19,11 +19,11 @@ Check with `/mcp` in Claude Code, then ask it to run `foundry_status`.
 
 ## Server mode
 
-Needs a running server (see [Server install](../server-install.md)) and its **MCP token**:
+Needs a running server (see [Server install](../server-install.md)) and the value of `FOUNDRY_MCP_TOKEN` from the server's `/etc/foundry-mcp.env`:
 
 ```sh
 claude mcp add --transport http foundry https://mcp.example.com/mcp \
-  --header "Authorization: Bearer <MCP token>" --scope user
+  --header "Authorization: Bearer <FOUNDRY_MCP_TOKEN>" --scope user
 ```
 
 Claude Code can run `curl`, so it can send images from your computer with `prepare_upload` (see [Tools](../tools.md#images-in-server-mode)).

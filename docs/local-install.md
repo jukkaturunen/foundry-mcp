@@ -24,7 +24,8 @@ Install **MCP Bridge for Foundry** on your Foundry server and enable it in your 
 | Claude Desktop | [Claude Desktop: local mode](clients/claude-desktop.md#local-mode) (no Node.js needed) |
 | Claude Code | [Claude Code: local mode](clients/claude-code.md#local-mode) |
 | Gemini CLI | [Gemini: local mode](clients/gemini.md#local-mode) |
-| Cursor, VS Code, others | [Other apps: local mode](clients/other.md#local-mode) |
+| Grok Build (formerly Cursor) | [Grok Build: local mode](clients/grok-build.md#local-mode) |
+| VS Code, others | [Other apps: local mode](clients/other.md#local-mode) |
 
 ChatGPT and the claude.ai website can't run a server on your computer; they need [server mode](server-install.md).
 

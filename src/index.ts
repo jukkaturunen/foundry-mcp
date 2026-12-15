@@ -7,7 +7,7 @@ import { RemoteServer } from "./remote.js";
 import { SharedBridge } from "./shared.js";
 import { registerTools } from "./tools.js";
 
-const VERSION = "0.7.0";
+const VERSION = "0.7.1";
 
 // Empty or invalid values fall back to the default (an extension may pass "" for an unset option).
 function parsePort(value: string | undefined, fallback: number): number {

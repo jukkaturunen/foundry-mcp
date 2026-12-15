@@ -21,6 +21,7 @@
     "Connected": "Foundry MCP: connected to the MCP server.",
     "NoToken": "Foundry MCP: set the token in the module settings to connect.",
     "BadToken": "Foundry MCP: the MCP server rejected the token. Check the module settings.",
-    "Replaced": "Foundry MCP: another browser tab took over the MCP connection."
+    "Replaced": "Foundry MCP: another browser tab took over the MCP connection.",
+    "OldModuleActive": "Foundry MCP: the old module \"JT Foundry MCP Bridge\" is still enabled. Disable or uninstall it; \"MCP Bridge for Foundry\" replaces it."
   }
 }

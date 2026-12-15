@@ -172,7 +172,7 @@ curl -s https://mcp.example.com/healthz   # {"ok":true}
 
 ## 5. Foundry module settings
 
-In **each** Foundry server, open the world as a GM, then **Configure Settings → JT Foundry MCP Bridge**:
+In **each** Foundry server, open the world as a GM, then **Configure Settings → MCP Bridge for Foundry**:
 
 | Setting | Value |
 |---|---|

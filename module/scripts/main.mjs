@@ -1,6 +1,9 @@
 import { createHandlers } from "./handlers.mjs";
 
-const MODULE_ID = "jt-foundry-mcp-bridge";
+const MODULE_ID = "mcp-bridge-for-foundry";
+/** Id this module had up to v0.5.x. Its client settings are copied over once. */
+const OLD_MODULE_ID = "jt-foundry-mcp-bridge";
+const SETTING_KEYS = ["enabled", "serverUrl", "instance", "token"];
 const MIN_RETRY_MS = 2000;
 const MAX_RETRY_MS = 30000;
 
@@ -119,7 +122,25 @@ class BridgeClient {
 let client = null;
 const reconnect = () => client?.connect();
 
+/**
+ * Client settings live in this browser's localStorage as "<module id>.<key>".
+ * Copy the old module's values once, so renaming the module keeps the token,
+ * server address and instance name. Existing new values are never overwritten.
+ */
+function migrateOldSettings() {
+  try {
+    for (const key of SETTING_KEYS) {
+      const oldValue = localStorage.getItem(`${OLD_MODULE_ID}.${key}`);
+      const newKey = `${MODULE_ID}.${key}`;
+      if (oldValue !== null && localStorage.getItem(newKey) === null) localStorage.setItem(newKey, oldValue);
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | Could not copy settings from ${OLD_MODULE_ID}`, err);
+  }
+}
+
 Hooks.once("init", () => {
+  migrateOldSettings();
   game.settings.register(MODULE_ID, "enabled", {
     name: "FOUNDRY_MCP.Settings.Enabled.Name",
     hint: "FOUNDRY_MCP.Settings.Enabled.Hint",
@@ -160,6 +181,9 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", () => {
   if (!game.user.isGM) return;
+  if (game.modules.get(OLD_MODULE_ID)?.active) {
+    ui.notifications.warn(game.i18n.localize("FOUNDRY_MCP.OldModuleActive"), { permanent: true });
+  }
   client = new BridgeClient();
   client.connect();
 });

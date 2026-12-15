@@ -21,6 +21,7 @@
     "Connected": "Foundry MCP: yhteys MCP-palvelimeen muodostettu.",
     "NoToken": "Foundry MCP: aseta tunniste moduulin asetuksiin yhdistääksesi.",
     "BadToken": "Foundry MCP: MCP-palvelin hylkäsi tunnisteen. Tarkista moduulin asetukset.",
-    "Replaced": "Foundry MCP: toinen selainvälilehti otti MCP-yhteyden."
+    "Replaced": "Foundry MCP: toinen selainvälilehti otti MCP-yhteyden.",
+    "OldModuleActive": "Foundry MCP: vanha moduuli \"JT Foundry MCP Bridge\" on yhä päällä. Poista se käytöstä tai asennuksista; \"MCP Bridge for Foundry\" korvaa sen."
   }
 }

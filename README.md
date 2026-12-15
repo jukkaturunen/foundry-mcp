@@ -7,12 +7,12 @@ An [MCP](https://modelcontextprotocol.io) server for [Foundry VTT](https://found
 Foundry has no external REST API, so this project has two parts:
 
 ```
-MCP client ──stdio──> foundry-mcp server ──WebSocket──> JT Foundry MCP Bridge module ──> Foundry API
+MCP client ──stdio──> foundry-mcp server ──WebSocket──> MCP Bridge for Foundry module ──> Foundry API
 (your computer)       (your computer, 127.0.0.1)        (GM's browser tab)            (your Foundry server)
 ```
 
 - **`src/`**: the MCP server. It runs on your own computer, next to the MCP client, so it can read local files such as images.
-- **`module/`**: the Foundry module *JT Foundry MCP Bridge*. It runs in the browser tab of a GM user and connects to the MCP server on `ws://127.0.0.1:37777`. Changes are made through Foundry's own client API, with the GM's permissions.
+- **`module/`**: the Foundry module *MCP Bridge for Foundry*. It runs in the browser tab of a GM user and connects to the MCP server on `ws://127.0.0.1:37777`. Changes are made through Foundry's own client API, with the GM's permissions.
 
 The tools work only while the world is open in a browser as a GM. The connection is protected by a shared token.
 
@@ -52,9 +52,20 @@ On your Foundry server, in **Add-on Modules → Install Module**, paste this man
 https://github.com/jukkaturunen/foundry-mcp/releases/latest/download/module.json
 ```
 
-Enable **JT Foundry MCP Bridge** in your world.
+Enable **MCP Bridge for Foundry** in your world.
 
-The module id is `jt-foundry-mcp-bridge`. It is deliberately different from the unrelated *Foundry MCP Bridge* (`foundry-mcp-bridge`) on foundryvtt.com: Foundry updates packages by id from its own registry, so sharing that id would replace this module with the other one.
+The module id is `mcp-bridge-for-foundry`. It is deliberately different from the unrelated *Foundry MCP Bridge* (`foundry-mcp-bridge`) on foundryvtt.com: Foundry updates packages by id from its own registry, so sharing that id would replace this module with the other one.
+
+#### Upgrading from JT Foundry MCP Bridge (v0.5.x and older)
+
+Up to v0.5.x the module was called *JT Foundry MCP Bridge* (id `jt-foundry-mcp-bridge`). Foundry sees the renamed module as a different package, so it does not update the old one. On each Foundry server:
+
+1. **Add-on Modules → Install Module**, paste the manifest URL above and install *MCP Bridge for Foundry*. Do not use "update" on the old module.
+2. In each world: **Manage Modules**, disable *JT Foundry MCP Bridge* and enable *MCP Bridge for Foundry*, then save and let the world reload.
+3. Check **Configure Settings → MCP Bridge for Foundry**. On first load the module copies the old token, server address and instance name from this browser, so they should already be filled in. Settings are per browser: in another browser or on another computer, enter them again.
+4. When every world has switched, uninstall *JT Foundry MCP Bridge* from **Add-on Modules**.
+
+If the old module is still enabled, the new one shows a warning. Nothing changes on the MCP server side.
 
 ### 2. Choose a token
 
@@ -100,7 +111,7 @@ You can add the server to several apps at once (for example Claude Desktop and C
 
 ### 4. Connect Foundry
 
-Open your world as a GM in the browser on the same computer. In **Configure Settings → JT Foundry MCP Bridge**, paste the same token. You should see "connected to the MCP server". If the browser asks whether the site may access apps on this device (local network access), allow it.
+Open your world as a GM in the browser on the same computer. In **Configure Settings → MCP Bridge for Foundry**, paste the same token. You should see "connected to the MCP server". If the browser asks whether the site may access apps on this device (local network access), allow it.
 
 Chrome, Edge and Firefox allow a page served over HTTPS to connect to `ws://127.0.0.1`. Safari may block it.
 
@@ -117,4 +128,4 @@ npm run release:build  # bundle/foundry-mcp.mjs, foundry-mcp.tgz and foundry-mcp
 node scripts/smoke.mjs # starts the bundle and checks that it lists its tools
 ```
 
-To release, bump the version in `module/module.json`, `package.json` and `src/index.ts` (all three must match), then publish a GitHub release with a new tag `vX.Y.Z` in the GitHub web UI, or push such a tag. The release workflow attaches `module.json`, `jt-foundry-mcp-bridge.zip`, `foundry-mcp.mcpb` and `foundry-mcp.tgz` to the release.
+To release, bump the version in `module/module.json`, `package.json` and `src/index.ts` (all three must match), then publish a GitHub release with a new tag `vX.Y.Z` in the GitHub web UI, or push such a tag. The release workflow attaches `module.json`, `mcp-bridge-for-foundry.zip`, `foundry-mcp.mcpb` and `foundry-mcp.tgz` to the release.

@@ -1,0 +1,54 @@
+name: Auto-tag
+# When a merge to main changes the version, tag it vX.Y.Z and build the release.
+# The PR that bumps the version is the release decision.
+on:
+  push:
+    branches: [main]
+    paths: [package.json, module/module.json, src/index.ts, .github/workflows/auto-tag.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: auto-tag
+  cancel-in-progress: false
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        name: Tag the new version
+        run: |
+          pkg=$(jq -r .version package.json)
+          mod=$(jq -r .version module/module.json)
+          src=$(sed -n 's/^const VERSION = "\(.*\)";/\1/p' src/index.ts)
+          if [ "$pkg" != "$mod" ] || [ "$pkg" != "$src" ]; then
+            echo "::notice::Versions differ (package.json $pkg, module.json $mod, src/index.ts $src); not releasing."
+            exit 0
+          fi
+          if ! echo "$pkg" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::notice::Version $pkg is not X.Y.Z; not releasing."
+            exit 0
+          fi
+          tag="v$pkg"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::notice::Release $tag already exists; nothing to do."
+            exit 0
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag $tag exists without a release; building the release for it."
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
+            echo "Tagged $GITHUB_SHA as $tag."
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+  release:
+    needs: tag
+    if: needs.tag.outputs.tag != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}

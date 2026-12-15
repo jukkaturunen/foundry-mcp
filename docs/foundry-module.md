@@ -39,17 +39,5 @@ Give the instance name only, without `/` or the world name: `game`, not `game/mo
 | set the token in the module settings | Paste the token. |
 | the MCP server rejected the token | The token differs from the server's. In server mode, use `FOUNDRY_MCP_BRIDGE_TOKEN`, not `FOUNDRY_MCP_TOKEN`. |
 | another browser tab took over | Only one GM tab per world holds the connection. Use the newest tab. |
-| the old module "JT Foundry MCP Bridge" is still enabled | Disable it; see below. |
 
 Local mode: if nothing connects, check that your AI app is running (it starts the server) and that the browser allowed local network access. Safari may block `ws://127.0.0.1` from an HTTPS page; use Chrome, Edge or Firefox.
-
-## Upgrading from JT Foundry MCP Bridge (v0.5.x and older)
-
-Up to v0.5.x the module was called *JT Foundry MCP Bridge* (id `jt-foundry-mcp-bridge`). Foundry sees the renamed module as a different package, so it does not update the old one. On each Foundry server:
-
-1. **Add-on Modules → Install Module**, paste the manifest URL above and install *MCP Bridge for Foundry*. Do not use "update" on the old module.
-2. In each world: **Manage Modules**, disable *JT Foundry MCP Bridge* and enable *MCP Bridge for Foundry*, then save and let the world reload.
-3. Check **Configure Settings → MCP Bridge for Foundry**. On first load the module copies the old token, server address and instance name from this browser, so they should already be filled in.
-4. When every world has switched, uninstall *JT Foundry MCP Bridge* from **Add-on Modules**.
-
-Nothing changes on the MCP server side.

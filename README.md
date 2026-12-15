@@ -7,7 +7,7 @@ An [MCP](https://modelcontextprotocol.io) server for [Foundry VTT](https://found
 Foundry has no external API, so this project has two parts:
 
 - **The MCP server**, which your AI app talks to. It runs either on your own computer (**local mode**) or on your Foundry server (**server mode**).
-- **The Foundry module** *MCP Bridge for Foundry*, which runs in a GM's browser tab, connects to the server and makes the changes with the GM's permissions. A world can be used only while it is open in a browser as a GM.
+- **The Foundry module** [*MCP Bridge for Foundry*](docs/foundry-module.md), which runs in a GM's browser tab, connects to the server and makes the changes with the GM's permissions. A world can be used only while it is open in a browser as a GM.
 
 | | Local mode | Server mode |
 |---|---|---|
@@ -47,7 +47,7 @@ In server mode, apps that can send a fixed token use `FOUNDRY_MCP_TOKEN`; apps t
 
 - [Local install](docs/local-install.md): the MCP server on your own computer
 - [Server install](docs/server-install.md): the MCP server on a server of your own, such as your Foundry VPS (systemd, nginx)
-- [Foundry module](docs/foundry-module.md): install, settings, connection messages, upgrading from *JT Foundry MCP Bridge*
+- [Foundry module](docs/foundry-module.md): install, settings, connection messages
 - AI apps: [Claude Code](docs/clients/claude-code.md) · [Claude Desktop and claude.ai](docs/clients/claude-desktop.md) · [ChatGPT](docs/clients/chatgpt.md) · [Gemini](docs/clients/gemini.md) · [Grok Build](docs/clients/grok-build.md) · [VS Code and others](docs/clients/other.md)
 - [Tools](docs/tools.md): what the AI can do, images, targets
 - [Development](docs/development.md): building, testing and releasing

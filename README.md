@@ -11,7 +11,7 @@ Foundry has no external API, so this project has two parts:
 
 | | Local mode | Server mode |
 |---|---|---|
-| Where the MCP server runs | Your computer, started by your AI app | Your Foundry server (VPS), behind nginx |
+| Where the MCP server runs | Your computer, started by your AI app | Any server with HTTPS, behind nginx: the Foundry VPS or another one |
 | Setup | Easy: nothing to install on the server except the module | Needs a subdomain, nginx and systemd |
 | AI app and GM browser | Same computer | Anywhere |
 | Several Foundry servers at once | No | Yes, e.g. a game server and a test copy |
@@ -30,7 +30,8 @@ Foundry has no external API, so this project has two parts:
 | ChatGPT | ❌ | 🚧 needs OAuth | [ChatGPT](docs/clients/chatgpt.md) |
 | Gemini CLI / Antigravity CLI | ✅ | ✅ | [Gemini](docs/clients/gemini.md) |
 | Gemini app (gemini.google.com) | ❌ | ❌ US only for now | [Gemini](docs/clients/gemini.md#gemini-app-geminigooglecom) |
-| Cursor, VS Code, others | ✅ | ✅ | [Other apps](docs/clients/other.md) |
+| Grok Build (formerly Cursor) | ✅ | ✅ | [Grok Build](docs/clients/grok-build.md) |
+| VS Code, others | ✅ | ✅ | [Other apps](docs/clients/other.md) |
 
 OAuth sign-in for server mode is planned; it is what claude.ai and ChatGPT need.
 
@@ -45,8 +46,8 @@ OAuth sign-in for server mode is planned; it is what claude.ai and ChatGPT need.
 ## Documentation
 
 - [Local install](docs/local-install.md): the MCP server on your own computer
-- [Server install](docs/server-install.md): the MCP server on your Foundry VPS (systemd, nginx)
+- [Server install](docs/server-install.md): the MCP server on a server of your own, such as your Foundry VPS (systemd, nginx)
 - [Foundry module](docs/foundry-module.md): install, settings, connection messages, upgrading from *JT Foundry MCP Bridge*
-- AI apps: [Claude Code](docs/clients/claude-code.md) · [Claude Desktop and claude.ai](docs/clients/claude-desktop.md) · [ChatGPT](docs/clients/chatgpt.md) · [Gemini](docs/clients/gemini.md) · [Cursor, VS Code and others](docs/clients/other.md)
+- AI apps: [Claude Code](docs/clients/claude-code.md) · [Claude Desktop and claude.ai](docs/clients/claude-desktop.md) · [ChatGPT](docs/clients/chatgpt.md) · [Gemini](docs/clients/gemini.md) · [Grok Build](docs/clients/grok-build.md) · [VS Code and others](docs/clients/other.md)
 - [Tools](docs/tools.md): what the AI can do, images, targets
 - [Development](docs/development.md): building, testing and releasing

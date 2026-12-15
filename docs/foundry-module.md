@@ -23,7 +23,7 @@ The module id is `mcp-bridge-for-foundry`. It is deliberately different from the
 | Connect to MCP server | On | On |
 | MCP server address | `ws://127.0.0.1:37777` (default) | `wss://mcp.example.com/bridge` |
 | Instance name | Leave empty | A short name for this Foundry server, e.g. `game` or `test` |
-| Token | The same value as `FOUNDRY_MCP_TOKEN` in your AI app | The **bridge** token, `FOUNDRY_MCP_BRIDGE_TOKEN` on the server |
+| Token | The same value as `FOUNDRY_MCP_TOKEN` in your AI app | The value of `FOUNDRY_MCP_BRIDGE_TOKEN` from the server's `/etc/foundry-mcp.env` |
 
 ### Instance name and targets (server mode)
 
@@ -37,7 +37,7 @@ Give the instance name only, without `/` or the world name: `game`, not `game/mo
 |---|---|
 | connected to the MCP server | Ready. Ask your AI app to run `foundry_status`. |
 | set the token in the module settings | Paste the token. |
-| the MCP server rejected the token | The token differs from the server's. In server mode, use the **bridge** token, not the MCP token. |
+| the MCP server rejected the token | The token differs from the server's. In server mode, use `FOUNDRY_MCP_BRIDGE_TOKEN`, not `FOUNDRY_MCP_TOKEN`. |
 | another browser tab took over | Only one GM tab per world holds the connection. Use the newest tab. |
 | the old module "JT Foundry MCP Bridge" is still enabled | Disable it; see below. |
 

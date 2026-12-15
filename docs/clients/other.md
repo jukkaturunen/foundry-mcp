@@ -1,24 +1,10 @@
-# Cursor, VS Code and other MCP apps
+# VS Code and other MCP apps
 
-Any app that supports MCP can use foundry-mcp: local mode needs stdio support, server mode needs Streamable HTTP with a custom header.
+Any app that supports MCP can use foundry-mcp: local mode needs stdio support, server mode needs Streamable HTTP with a custom header. Grok Build (formerly Cursor) has [its own page](grok-build.md).
 
 ## Local mode
 
 Run `npx -y https://github.com/jukkaturunen/foundry-mcp/releases/latest/download/foundry-mcp.tgz` over stdio with `FOUNDRY_MCP_TOKEN` set (Node.js 20 or newer). See [Local install](../local-install.md).
-
-**Cursor** (`~/.cursor/mcp.json`)
-
-```json
-{
-  "mcpServers": {
-    "foundry": {
-      "command": "npx",
-      "args": ["-y", "https://github.com/jukkaturunen/foundry-mcp/releases/latest/download/foundry-mcp.tgz"],
-      "env": { "FOUNDRY_MCP_TOKEN": "your-secret" }
-    }
-  }
-}
-```
 
 **VS Code** (`.vscode/mcp.json`, or *MCP: Add Server* in the command palette)
 
@@ -37,20 +23,7 @@ Run `npx -y https://github.com/jukkaturunen/foundry-mcp/releases/latest/download
 
 ## Server mode
 
-Every client needs the URL `https://mcp.example.com/mcp` and the header `Authorization: Bearer <MCP token>`. See [Server install](../server-install.md).
-
-**Cursor** (`~/.cursor/mcp.json`)
-
-```json
-{
-  "mcpServers": {
-    "foundry": {
-      "url": "https://mcp.example.com/mcp",
-      "headers": { "Authorization": "Bearer <MCP token>" }
-    }
-  }
-}
-```
+Every client needs the URL `https://mcp.example.com/mcp` and the header `Authorization: Bearer <FOUNDRY_MCP_TOKEN>`. See [Server install](../server-install.md).
 
 **VS Code** (`.vscode/mcp.json`)
 
@@ -60,7 +33,7 @@ Every client needs the URL `https://mcp.example.com/mcp` and the header `Authori
     "foundry": {
       "type": "http",
       "url": "https://mcp.example.com/mcp",
-      "headers": { "Authorization": "Bearer <MCP token>" }
+      "headers": { "Authorization": "Bearer <FOUNDRY_MCP_TOKEN>" }
     }
   }
 }

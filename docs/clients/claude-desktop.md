@@ -36,7 +36,7 @@ Needs Node.js 20 or newer. **Settings → Developer → Edit Config**, then:
 
 ## Server mode
 
-Needs a running server (see [Server install](../server-install.md)) and its **MCP token**.
+Needs a running server (see [Server install](../server-install.md)) and the value of `FOUNDRY_MCP_TOKEN` from the server's `/etc/foundry-mcp.env`.
 
 ### Option A: mcp-remote (works today)
 
@@ -50,7 +50,7 @@ Claude Desktop starts [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), 
     "foundry": {
       "command": "npx",
       "args": ["-y", "mcp-remote", "https://mcp.example.com/mcp", "--header", "Authorization:${AUTH_HEADER}"],
-      "env": { "AUTH_HEADER": "Bearer <MCP token>" }
+      "env": { "AUTH_HEADER": "Bearer <FOUNDRY_MCP_TOKEN>" }
     }
   }
 }
@@ -64,7 +64,7 @@ Some accounts can add a fixed header to a custom connector. This also makes the 
 
 1. **Customize → Connectors → Add custom connector**.
 2. URL: `https://mcp.example.com/mcp`. Authentication: **No sign-in**.
-3. **Request headers**: header `authorization`, value `Bearer <MCP token>` (include `Bearer ` and the space).
+3. **Request headers**: header `authorization`, value `Bearer <FOUNDRY_MCP_TOKEN>` (include `Bearer ` and the space).
 
 If you don't see **Request headers**, your account doesn't have the beta yet. Use option A.
 

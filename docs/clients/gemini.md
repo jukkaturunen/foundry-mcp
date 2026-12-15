@@ -38,12 +38,12 @@ Or the same JSON as above in `~/.gemini/config/mcp_config.json`.
 
 ## Server mode
 
-Needs a running server (see [Server install](../server-install.md)) and its **MCP token**.
+Needs a running server (see [Server install](../server-install.md)) and the value of `FOUNDRY_MCP_TOKEN` from the server's `/etc/foundry-mcp.env`.
 
 ### Gemini CLI
 
 ```sh
-gemini mcp add -s user -t http -H "Authorization: Bearer <MCP token>" foundry https://mcp.example.com/mcp
+gemini mcp add -s user -t http -H "Authorization: Bearer <FOUNDRY_MCP_TOKEN>" foundry https://mcp.example.com/mcp
 ```
 
 Or in `~/.gemini/settings.json` (note `httpUrl`, not `url`):
@@ -53,7 +53,7 @@ Or in `~/.gemini/settings.json` (note `httpUrl`, not `url`):
   "mcpServers": {
     "foundry": {
       "httpUrl": "https://mcp.example.com/mcp",
-      "headers": { "Authorization": "Bearer <MCP token>" }
+      "headers": { "Authorization": "Bearer <FOUNDRY_MCP_TOKEN>" }
     }
   }
 }
@@ -62,7 +62,7 @@ Or in `~/.gemini/settings.json` (note `httpUrl`, not `url`):
 ### Antigravity CLI
 
 ```sh
-agy mcp add --type http -H "Authorization: Bearer <MCP token>" foundry https://mcp.example.com/mcp
+agy mcp add --type http -H "Authorization: Bearer <FOUNDRY_MCP_TOKEN>" foundry https://mcp.example.com/mcp
 ```
 
 Or in `~/.gemini/config/mcp_config.json` (note `serverUrl`):
@@ -72,7 +72,7 @@ Or in `~/.gemini/config/mcp_config.json` (note `serverUrl`):
   "mcpServers": {
     "foundry": {
       "serverUrl": "https://mcp.example.com/mcp",
-      "headers": { "Authorization": "Bearer <MCP token>" }
+      "headers": { "Authorization": "Bearer <FOUNDRY_MCP_TOKEN>" }
     }
   }
 }

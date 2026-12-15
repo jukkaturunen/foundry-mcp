@@ -4,13 +4,20 @@ on:
     tags: ["v*"]
   release:
     types: [published]
+  # Called by auto-tag.yml after a version bump lands on main. A tag pushed by a
+  # workflow doesn't start other workflows, so it calls this one directly.
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
 permissions:
   contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      TAG: ${{ github.event.release.tag_name || github.ref_name }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4

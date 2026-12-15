@@ -56,7 +56,7 @@ function tokensMatch(a: string, b: string): boolean {
 }
 
 export const NOT_CONNECTED =
-  "Foundry is not connected. Open your Foundry world in a browser as a GM, with the JT Foundry MCP Bridge module enabled and its token set.";
+  "Foundry is not connected. Open your Foundry world in a browser as a GM, with the MCP Bridge for Foundry module enabled and its token set.";
 
 /**
  * WebSocket server that the Foundry module (running in the GM's browser)

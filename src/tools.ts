@@ -93,7 +93,7 @@ export function registerTools(server: McpServer, connections: Connections | Conn
         return ok(
           worlds.length
             ? { connected: true, worlds }
-            : { connected: false, worlds, hint: "Open a Foundry world in a browser as a GM with the JT Foundry MCP Bridge module enabled and pointed at this server." },
+            : { connected: false, worlds, hint: "Open a Foundry world in a browser as a GM with the MCP Bridge for Foundry module enabled and pointed at this server." },
         );
       },
     );
@@ -109,7 +109,7 @@ export function registerTools(server: McpServer, connections: Connections | Conn
     },
     async () => {
       if (!bridge.connected) {
-        return ok({ connected: false, ...(bridge.role ? { serverRole: bridge.role } : {}), hint: "Open the Foundry world in a browser as a GM with the JT Foundry MCP Bridge module enabled." });
+        return ok({ connected: false, ...(bridge.role ? { serverRole: bridge.role } : {}), hint: "Open the Foundry world in a browser as a GM with the MCP Bridge for Foundry module enabled." });
       }
       try {
         return ok({ connected: true, ...(bridge.role ? { serverRole: bridge.role } : {}), ...(await bridge.request<object>("status")) });

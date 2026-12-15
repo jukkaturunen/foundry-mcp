@@ -4,7 +4,7 @@
   "display_name": "Foundry VTT",
   "version": "0.0.0",
   "description": "Read and edit your Foundry VTT world: scenes, journals, folders and images.",
-  "long_description": "Connects Claude to a Foundry VTT v14 world through the JT Foundry MCP Bridge module, which runs in the GM's browser tab. Install the module from https://github.com/jukkaturunen/foundry-mcp/releases/latest/download/module.json and put the same token in its settings.",
+  "long_description": "Connects Claude to a Foundry VTT v14 world through the MCP Bridge for Foundry module, which runs in the GM's browser tab. Install the module from https://github.com/jukkaturunen/foundry-mcp/releases/latest/download/module.json and put the same token in its settings.",
   "author": { "name": "jukkaturunen", "url": "https://github.com/jukkaturunen" },
   "repository": { "type": "git", "url": "https://github.com/jukkaturunen/foundry-mcp" },
   "homepage": "https://github.com/jukkaturunen/foundry-mcp",
@@ -27,7 +27,7 @@
     "token": {
       "type": "string",
       "title": "Token",
-      "description": "A secret of at least 16 characters. Put the same value in Foundry: Configure Settings → JT Foundry MCP Bridge.",
+      "description": "A secret of at least 16 characters. Put the same value in Foundry: Configure Settings → MCP Bridge for Foundry.",
       "sensitive": true,
       "required": true
     },

@@ -30,10 +30,10 @@ jobs:
       - name: Build server tarball and Claude Desktop extension
         run: npm run release:build && node scripts/smoke.mjs
       - name: Build module zip
-        run: cd module && zip -r ../jt-foundry-mcp-bridge.zip module.json scripts lang
+        run: cd module && zip -r ../mcp-bridge-for-foundry.zip module.json scripts lang
       - name: Create release or add files to it
         run: |
-          files="jt-foundry-mcp-bridge.zip module/module.json foundry-mcp.mcpb foundry-mcp.tgz"
+          files="mcp-bridge-for-foundry.zip module/module.json foundry-mcp.mcpb foundry-mcp.tgz"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" $files --clobber
           else

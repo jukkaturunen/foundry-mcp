@@ -2,8 +2,8 @@
 
 | App | Local mode | Server mode |
 |---|---|---|
-| Claude Desktop | ✅ Works (`.mcpb` extension, no Node.js needed) | ⚠️ Works through `mcp-remote` (needs Node.js), or a custom connector with request headers if your account has that beta. No image uploads from your computer |
-| claude.ai (web, mobile) | ❌ Not possible | 🚧 Planned: needs OAuth sign-in, not implemented yet. Works today only if your account has the request headers beta |
+| Claude Desktop | ✅ Works (`.mcpb` extension, no Node.js needed) | ⚠️ Works as a custom connector with OAuth sign-in (v0.7.0 and later), or through `mcp-remote`. No image uploads from your computer |
+| claude.ai (web, mobile) | ❌ Not possible | ⚠️ Works as a custom connector with OAuth sign-in (v0.7.0 and later). No image uploads from your computer |
 
 ## Local mode
 
@@ -36,11 +36,23 @@ Needs Node.js 20 or newer. **Settings → Developer → Edit Config**, then:
 
 ## Server mode
 
-Needs a running server (see [Server install](../server-install.md)) and the value of `FOUNDRY_MCP_TOKEN` from the server's `/etc/foundry-mcp.env`.
+Needs a running server, v0.7.0 or later (see [Server install](../server-install.md)).
 
-### Option A: mcp-remote (works today)
+### Option A: custom connector with OAuth sign-in (recommended)
 
-Claude Desktop starts [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a small local proxy that adds the token and talks to the server over HTTPS. Needs Node.js 20 or newer on your computer.
+A custom connector added once works in Claude Desktop, on claude.ai and in the mobile app.
+
+1. **Customize → Connectors → Add custom connector** (on claude.ai or in Claude Desktop).
+2. Name `Foundry`, URL `https://mcp.example.com/mcp`. Leave the OAuth client ID and secret empty: Claude registers itself with the server.
+3. Click **Connect**. Claude opens the **Connect to Foundry VTT** page on your server. Type the sign-in password (`FOUNDRY_MCP_OAUTH_PASSWORD`, or `FOUNDRY_MCP_TOKEN` if you didn't set one) and click **Approve**.
+
+See [OAuth sign-in](../server-install.md#oauth-sign-in-for-claudeai-and-chatgpt) for how the sign-in works and how to sign everything out.
+
+If you also use the local `.mcpb` extension, turn it off in **Settings → Extensions** so you don't have two Foundry connectors.
+
+### Option B: mcp-remote
+
+Claude Desktop starts [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a small local proxy that adds the token and talks to the server over HTTPS. Needs Node.js 20 or newer on your computer and the value of `FOUNDRY_MCP_TOKEN` from the server's `/etc/foundry-mcp.env`. Use this with servers older than v0.7.0.
 
 **Settings → Developer → Edit Config** (`claude_desktop_config.json`), then restart Claude Desktop:
 
@@ -56,21 +68,11 @@ Claude Desktop starts [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), 
 }
 ```
 
-The header goes through `AUTH_HEADER` because some systems split arguments at spaces. If you also use the local `.mcpb` extension, turn it off in **Settings → Extensions** so you don't have two Foundry connectors.
+The header goes through `AUTH_HEADER` because some systems split arguments at spaces.
 
-### Option B: custom connector with request headers (beta)
+### Option C: custom connector with request headers (beta)
 
-Some accounts can add a fixed header to a custom connector. This also makes the connector available on claude.ai and in the mobile app.
-
-1. **Customize → Connectors → Add custom connector**.
-2. URL: `https://mcp.example.com/mcp`. Authentication: **No sign-in**.
-3. **Request headers**: header `authorization`, value `Bearer <FOUNDRY_MCP_TOKEN>` (include `Bearer ` and the space).
-
-If you don't see **Request headers**, your account doesn't have the beta yet. Use option A.
-
-### Option C: OAuth sign-in (🚧 planned)
-
-The normal way to add a custom connector to claude.ai is OAuth sign-in. foundry-mcp doesn't support OAuth yet; it is planned. When it is done, you will add the URL as a custom connector and sign in, with no token to copy.
+Some accounts can add a fixed header to a custom connector instead of signing in: URL `https://mcp.example.com/mcp`, authentication **No sign-in**, **Request headers**: header `authorization`, value `Bearer <FOUNDRY_MCP_TOKEN>`. If you don't see **Request headers**, your account doesn't have the beta; use option A.
 
 ### Images
 

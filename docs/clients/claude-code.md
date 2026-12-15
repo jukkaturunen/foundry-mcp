@@ -26,6 +26,8 @@ claude mcp add --transport http foundry https://mcp.example.com/mcp \
   --header "Authorization: Bearer <FOUNDRY_MCP_TOKEN>" --scope user
 ```
 
+Or, without copying the token, leave out `--header`: Claude Code then uses [OAuth sign-in](../server-install.md#oauth-sign-in-for-claudeai-and-chatgpt). Run `/mcp` in Claude Code, pick `foundry` and **Authenticate**, and type the password in the browser.
+
 Claude Code can run `curl`, so it can send images from your computer with `prepare_upload` (see [Tools](../tools.md#images-in-server-mode)).
 
 ## Switching modes

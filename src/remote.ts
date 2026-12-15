@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { BridgeHub } from "./hub.js";
+import { OAuthServer } from "./oauth.js";
 import { registerTools } from "./tools.js";
 import { UploadStore } from "./uploads.js";
 
@@ -17,14 +18,21 @@ export interface RemoteOptions {
   publicUrl: string;
   uploadDir: string;
   version: string;
+  /**
+   * OAuth sign-in for apps that can't send a fixed Bearer token (claude.ai, ChatGPT).
+   * Omit to turn OAuth off. The fixed Bearer token keeps working either way.
+   */
+  oauth?: { password: string; signingSecret: string };
   log?: (msg: string) => void;
 }
 
-function bearerOk(req: IncomingMessage, token: string): boolean {
-  const header = req.headers.authorization ?? "";
-  const m = /^Bearer\s+(.+)$/i.exec(header);
-  if (!m) return false;
-  const a = Buffer.from(m[1].trim());
+function bearer(req: IncomingMessage): string | undefined {
+  const m = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? "");
+  return m ? m[1].trim() : undefined;
+}
+
+function tokenEquals(given: string, token: string): boolean {
+  const a = Buffer.from(given);
   const b = Buffer.from(token);
   return a.length === b.length && timingSafeEqual(a, b);
 }
@@ -43,6 +51,7 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
 export class RemoteServer {
   readonly hub: BridgeHub;
   readonly uploads: UploadStore;
+  readonly oauth?: OAuthServer;
   private http?: Server;
   private readonly log: (msg: string) => void;
 
@@ -50,6 +59,9 @@ export class RemoteServer {
     this.log = opts.log ?? ((msg) => process.stderr.write(`[foundry-mcp] ${msg}\n`));
     this.hub = new BridgeHub({ token: opts.bridgeToken, log: this.log });
     this.uploads = new UploadStore({ dir: opts.uploadDir, publicUrl: opts.publicUrl });
+    if (opts.oauth) {
+      this.oauth = new OAuthServer({ ...opts.oauth, publicUrl: () => this.uploads.publicUrl, log: this.log });
+    }
   }
 
   /** Start listening. Resolves with the actual port. */
@@ -77,7 +89,7 @@ export class RemoteServer {
         http.off("error", reject);
         const addr = http.address();
         const port = typeof addr === "object" && addr ? addr.port : this.opts.port;
-        this.log(`Remote mode: MCP at ${this.opts.publicUrl}/mcp, Foundry modules connect to ${this.opts.publicUrl.replace(/^http/, "ws")}/bridge (listening on ${this.opts.host}:${port})`);
+        this.log(`Remote mode: MCP at ${this.opts.publicUrl}/mcp, Foundry modules connect to ${this.opts.publicUrl.replace(/^http/, "ws")}/bridge (listening on ${this.opts.host}:${port}), OAuth sign-in ${this.oauth ? "on" : "off"}`);
         resolve(port);
       });
     });
@@ -99,10 +111,15 @@ export class RemoteServer {
 
     if (await this.uploads.handle(req, res, url)) return;
 
+    if (this.oauth && (await this.oauth.handle(req, res, url))) return;
+
     if (url.pathname !== "/mcp") return send(res, 404, { error: "Not found" });
 
-    if (!bearerOk(req, this.opts.mcpToken)) {
-      return send(res, 401, { error: "Missing or wrong bearer token" }, { "WWW-Authenticate": 'Bearer realm="foundry-mcp"' });
+    const token = bearer(req);
+    const ok = !!token && (tokenEquals(token, this.opts.mcpToken) || !!this.oauth?.checkAccessToken(token));
+    if (!ok) {
+      const challenge = this.oauth ? this.oauth.challenge(token ? "invalid_token" : undefined) : 'Bearer realm="foundry-mcp"';
+      return send(res, 401, { error: "Missing or wrong bearer token" }, { "WWW-Authenticate": challenge });
     }
 
     // Stateless: a fresh MCP server per request. The state that matters (the

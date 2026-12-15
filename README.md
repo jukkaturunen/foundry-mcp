@@ -25,15 +25,15 @@ Foundry has no external API, so this project has two parts:
 | AI app | Local mode | Server mode | Guide |
 |---|---|---|---|
 | Claude Code | ✅ | ✅ | [Claude Code](docs/clients/claude-code.md) |
-| Claude Desktop | ✅ `.mcpb` extension | ⚠️ via `mcp-remote`, no image uploads | [Claude Desktop](docs/clients/claude-desktop.md) |
-| claude.ai (web, mobile) | ❌ | 🚧 needs OAuth | [Claude Desktop and claude.ai](docs/clients/claude-desktop.md#server-mode) |
-| ChatGPT | ❌ | 🚧 needs OAuth | [ChatGPT](docs/clients/chatgpt.md) |
+| Claude Desktop | ✅ `.mcpb` extension | ⚠️ custom connector with OAuth sign-in, no image uploads | [Claude Desktop](docs/clients/claude-desktop.md) |
+| claude.ai (web, mobile) | ❌ | ⚠️ custom connector with OAuth sign-in, no image uploads | [Claude Desktop and claude.ai](docs/clients/claude-desktop.md#server-mode) |
+| ChatGPT | ❌ | ⚠️ custom MCP server with OAuth sign-in, no image uploads; depends on your plan | [ChatGPT](docs/clients/chatgpt.md) |
 | Gemini CLI / Antigravity CLI | ✅ | ✅ | [Gemini](docs/clients/gemini.md) |
 | Gemini app (gemini.google.com) | ❌ | ❌ US only for now | [Gemini](docs/clients/gemini.md#gemini-app-geminigooglecom) |
 | Grok Build (formerly Cursor) | ✅ | ✅ | [Grok Build](docs/clients/grok-build.md) |
 | VS Code, others | ✅ | ✅ | [Other apps](docs/clients/other.md) |
 
-OAuth sign-in for server mode is planned; it is what claude.ai and ChatGPT need.
+In server mode, apps that can send a fixed token use `FOUNDRY_MCP_TOKEN`; apps that only support sign-in (claude.ai, Claude Desktop connectors, ChatGPT) use the server's built-in [OAuth sign-in](docs/server-install.md#oauth-sign-in-for-claudeai-and-chatgpt) (v0.7.0 and later).
 
 ## Quick start (local mode, Claude Desktop)
 

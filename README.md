@@ -27,7 +27,7 @@ Foundry has no external API, so this project has two parts:
 | Claude Code | ✅ | ✅ | [Claude Code](docs/clients/claude-code.md) |
 | Claude Desktop | ✅ `.mcpb` extension | ⚠️ custom connector with OAuth sign-in, no image uploads | [Claude Desktop](docs/clients/claude-desktop.md) |
 | claude.ai (web, mobile) | ❌ | ⚠️ custom connector with OAuth sign-in, no image uploads | [Claude Desktop and claude.ai](docs/clients/claude-desktop.md#server-mode) |
-| ChatGPT | ❌ | ⚠️ custom MCP server with OAuth sign-in, no image uploads; depends on your plan | [ChatGPT](docs/clients/chatgpt.md) |
+| ChatGPT (web, apps, Codex) | ❌ | ⚠️ OAuth sign-in; image uploads only from Codex; depends on your plan | [ChatGPT](docs/clients/chatgpt.md) |
 | Gemini CLI / Antigravity CLI | ✅ | ✅ | [Gemini](docs/clients/gemini.md) |
 | Gemini app (gemini.google.com) | ❌ | ❌ US only for now | [Gemini](docs/clients/gemini.md#gemini-app-geminigooglecom) |
 | Grok Build (formerly Cursor) | ✅ | ✅ | [Grok Build](docs/clients/grok-build.md) |

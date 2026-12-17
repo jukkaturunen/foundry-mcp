@@ -19,6 +19,8 @@ function fail(err: unknown): ToolResult {
 export interface ToolOptions {
   /** Remote mode: images arrive over HTTP into this store instead of being read from a local path. */
   uploads?: UploadStore;
+  /** Added to every tool's _meta, e.g. OpenAI's securitySchemes when OAuth is on. */
+  toolMeta?: Record<string, unknown>;
 }
 
 type Conn = FoundryConnection & { role?: string };
@@ -31,6 +33,8 @@ type Conn = FoundryConnection & { role?: string };
 export function registerTools(server: McpServer, connections: Connections | Conn, opts: ToolOptions = {}): void {
   const conns: Connections = "pick" in connections ? connections : singleConnection(connections);
   const single: Conn | undefined = "pick" in connections ? undefined : connections;
+  const register: McpServer["registerTool"] = ((name: string, config: any, cb: any) =>
+    server.registerTool(name, opts.toolMeta ? { ...config, _meta: { ...config._meta, ...opts.toolMeta } } : config, cb)) as any;
 
   const target = z
     .string()
@@ -46,7 +50,7 @@ export function registerTools(server: McpServer, connections: Connections | Conn
     handler: (args: z.infer<z.ZodObject<S>>, bridge: FoundryConnection) => Promise<ToolResult>,
   ): void {
     const inputSchema = conns.multi ? { ...def.inputSchema, target } : def.inputSchema;
-    server.registerTool(name, { ...def, inputSchema } as any, (async (args: any) => {
+    register(name, { ...def, inputSchema } as any, (async (args: any) => {
       const { target: t, ...rest } = args ?? {};
       let bridge: FoundryConnection;
       try {
@@ -70,7 +74,7 @@ export function registerTools(server: McpServer, connections: Connections | Conn
     };
 
   if (conns.multi) {
-    server.registerTool(
+    register(
       "foundry_status",
       {
         title: "Foundry connection status",
@@ -99,7 +103,7 @@ export function registerTools(server: McpServer, connections: Connections | Conn
     );
   } else {
     const bridge = single!;
-    server.registerTool(
+    register(
     "foundry_status",
     {
       title: "Foundry connection status",
@@ -348,7 +352,7 @@ export function registerTools(server: McpServer, connections: Connections | Conn
   }
 
   if (uploads) {
-    server.registerTool(
+    register(
       "prepare_upload",
       {
         title: "Prepare image upload",

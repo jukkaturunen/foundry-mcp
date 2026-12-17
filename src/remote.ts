@@ -125,7 +125,12 @@ export class RemoteServer {
     // Stateless: a fresh MCP server per request. The state that matters (the
     // Foundry connections and uploads) lives in this process and is shared.
     const server = new McpServer({ name: "foundry-mcp", version: this.opts.version });
-    registerTools(server, this.hub, { uploads: this.uploads });
+    registerTools(server, this.hub, {
+      uploads: this.uploads,
+      // ChatGPT reads each tool's auth policy from _meta.securitySchemes; the fixed
+      // Bearer token still works for clients that send it.
+      toolMeta: this.oauth ? { securitySchemes: [{ type: "oauth2", scopes: ["foundry"] }] } : undefined,
+    });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => {
       void transport.close();

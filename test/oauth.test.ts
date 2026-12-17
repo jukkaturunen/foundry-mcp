@@ -165,6 +165,11 @@ describe("OAuth", () => {
     expect(u.searchParams.get("iss")).toBe(base);
   });
 
+  it("declares OAuth in each tool's securitySchemes (for ChatGPT)", async () => {
+    const tools = await listTools(MCP_TOKEN);
+    for (const t of tools) expect((t as any)._meta?.securitySchemes).toEqual([{ type: "oauth2", scopes: ["foundry"] }]);
+  });
+
   it("keeps accepting the fixed bearer token", async () => {
     expect((await listTools(MCP_TOKEN)).length).toBeGreaterThan(5);
   });
